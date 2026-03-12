@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { Alert } from 'react-native';
 import type { SkiaDomView } from '@shopify/react-native-skia';
 import * as MediaLibrary from 'expo-media-library';
+import * as Haptics from 'expo-haptics';
 import { File, Paths } from 'expo-file-system/next';
 
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
@@ -48,6 +49,7 @@ export function useSaveToGallery(
       await MediaLibrary.saveToLibraryAsync(tempFile.uri);
       tempFile.delete();
 
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setStatus('saved');
     } catch (e) {
       console.error('Save failed:', e);
