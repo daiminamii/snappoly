@@ -54,7 +54,7 @@ export function ProcessingOverlay({ status }: ProcessingOverlayProps) {
         key={status}
         entering={reducedMotion ? undefined : FadeInDown.duration(300)}
         exiting={reducedMotion ? undefined : FadeOutUp.duration(200)}
-        className="text-2xl font-bold text-cocoa"
+        className="font-maru text-2xl text-cocoa"
       >
         {message}
       </Animated.Text>

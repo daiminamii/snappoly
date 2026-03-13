@@ -32,6 +32,7 @@ import { AnimatedPressable } from '../components/ui/AnimatedPressable';
 import { ConfettiBurst, MiniConfetti } from '../components/ui/ConfettiBurst';
 import { FloatingBackground } from '../components/ui/FloatingBackground';
 import { useReducedMotion, SPRING_BOUNCY } from '../utils/animations';
+import { useSound } from '../hooks/useSound';
 
 export default function ResultScreen() {
   const { imageUri } = useLocalSearchParams<{ imageUri: string }>();
@@ -41,6 +42,7 @@ export default function ResultScreen() {
   const [showOriginal, setShowOriginal] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
   const reducedMotion = useReducedMotion();
+  const { playCelebrate, playTap } = useSound();
 
   const isProcessing =
     status === 'resizing' ||
@@ -48,21 +50,22 @@ export default function ResultScreen() {
     status === 'triangulating' ||
     status === 'coloring';
 
-  // 結果表示時にお祝い confetti + 触覚フィードバック
+  // 結果表示時にお祝い confetti + 触覚 + ファンファーレ
   useEffect(() => {
     if (status === 'done' && mesh) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      playCelebrate();
       if (!reducedMotion) {
         setShowConfetti(true);
       }
     }
-  }, [status, mesh, reducedMotion]);
+  }, [status, mesh, reducedMotion, playCelebrate]);
 
   // 画像なしエラー
   if (!imageUri) {
     return (
       <View className="flex-1 items-center justify-center px-8">
-        <Text className="text-2xl font-bold text-cocoa">しゃしんがないよ</Text>
+        <Text className="font-maru text-2xl text-cocoa">しゃしんがないよ</Text>
       </View>
     );
   }
@@ -108,10 +111,11 @@ export default function ResultScreen() {
     }
   };
 
-  // Before/After 切り替え + 触覚
+  // Before/After 切り替え + 触覚 + タップ音
   const handleToggleOriginal = () => {
     setShowOriginal((v) => !v);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    playTap();
   };
 
   return (
@@ -128,7 +132,7 @@ export default function ResultScreen() {
         {/* タイトル（バウンス入場） */}
         <Animated.Text
           entering={reducedMotion ? undefined : BounceIn.delay(200)}
-          className="text-2xl font-bold text-cocoa"
+          className="font-maru text-2xl text-cocoa"
         >
           {'できたよ！✨'}
         </Animated.Text>
@@ -156,7 +160,7 @@ export default function ResultScreen() {
           </Pressable>
         </Animated.View>
 
-        <Text className="text-sm text-cocoa-light">
+        <Text className="font-maru text-sm text-cocoa-light">
           {showOriginal ? 'タップでアートにもどる' : 'タップでもとのしゃしん'}
         </Text>
 
@@ -165,7 +169,7 @@ export default function ResultScreen() {
           <View>
             <Animated.Text
               entering={reducedMotion ? undefined : BounceIn}
-              className="text-lg font-bold text-mint-dark"
+              className="font-maru text-lg text-mint-dark"
             >
               ほぞんしたよ！
             </Animated.Text>
@@ -173,7 +177,7 @@ export default function ResultScreen() {
           </View>
         )}
         {saveStatus === 'error' && (
-          <Text className="text-lg font-bold text-pastel-pink-dark">
+          <Text className="font-maru text-lg text-pastel-pink-dark">
             ほぞんできなかったよ…
           </Text>
         )}
@@ -204,7 +208,7 @@ export default function ResultScreen() {
               {isSaving ? (
                 <ActivityIndicator color="white" />
               ) : (
-                <Text className="text-lg font-bold text-white">ほぞん</Text>
+                <Text className="font-maru text-lg text-white">ほぞん</Text>
               )}
             </AnimatedPressable>
 
@@ -214,7 +218,7 @@ export default function ResultScreen() {
               className="min-h-[56px] rounded-full bg-pastel-sky"
               style={{ elevation: 4, flex: 1 }}
             >
-              <Text className="text-lg font-bold text-white">シェア</Text>
+              <Text className="font-maru text-lg text-white">シェア</Text>
             </AnimatedPressable>
           </View>
 
@@ -224,7 +228,7 @@ export default function ResultScreen() {
             className="min-h-[48px] rounded-full bg-lavender"
             style={{ elevation: 2 }}
           >
-            <Text className="text-base font-bold text-cocoa">もどる</Text>
+            <Text className="font-maru text-base text-cocoa">もどる</Text>
           </AnimatedPressable>
         </Animated.View>
       </ScrollView>
@@ -258,12 +262,12 @@ function ErrorSection({
       />
 
       {/* エラーメッセージ */}
-      <Text className="text-center text-2xl font-bold text-cocoa">
+      <Text className="font-maru text-center text-2xl text-cocoa">
         {error}
       </Text>
 
       {/* 励ましテキスト */}
-      <Text className="text-center text-base text-cocoa-light">
+      <Text className="font-maru text-center text-base text-cocoa-light">
         だいじょうぶ、もういっかいやってみよう！
       </Text>
 
@@ -288,7 +292,7 @@ function ErrorSection({
           className="min-h-[56px] rounded-full bg-lavender"
           style={{ elevation: 2 }}
         >
-          <Text className="text-lg font-bold text-cocoa">もどる</Text>
+          <Text className="font-maru text-lg text-cocoa">もどる</Text>
         </AnimatedPressable>
       </Animated.View>
     </View>
@@ -335,7 +339,7 @@ function PulsingRetryButton({
         className="min-h-[56px] rounded-full bg-pastel-pink"
         style={{ elevation: 4 }}
       >
-        <Text className="text-lg font-bold text-white">もういっかいやる</Text>
+        <Text className="font-maru text-lg text-white">もういっかいやる</Text>
       </AnimatedPressable>
     </Animated.View>
   );

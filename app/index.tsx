@@ -18,9 +18,12 @@ import { AnimatedPressable } from '../components/ui/AnimatedPressable';
 import { PawPrintDecoration } from '../components/ui/PawPrintDecoration';
 import { FloatingBackground } from '../components/ui/FloatingBackground';
 import { useReducedMotion, SPRING_BOUNCY } from '../utils/animations';
+import { useSound } from '../hooks/useSound';
+import { keepBgmAlive, clearBgmAlive } from '../hooks/useBgm';
 
 export default function HomeScreen() {
   const reducedMotion = useReducedMotion();
+  const { playTap, playShutter } = useSound();
 
   // 結果画面へ遷移
   const navigateToResult = (uri: string) => {
@@ -30,24 +33,36 @@ export default function HomeScreen() {
   // カメラ撮影
   const handleTakePhoto = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    const result = await ImagePicker.launchCameraAsync({
-      mediaTypes: ['images'],
-      quality: 1,
-    });
-    if (!result.canceled) {
-      navigateToResult(result.assets[0].uri);
+    playShutter();
+    keepBgmAlive();
+    try {
+      const result = await ImagePicker.launchCameraAsync({
+        mediaTypes: ['images'],
+        quality: 1,
+      });
+      if (!result.canceled) {
+        navigateToResult(result.assets[0].uri);
+      }
+    } finally {
+      clearBgmAlive();
     }
   };
 
   // ギャラリーから選択
   const handlePickImage = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      quality: 1,
-    });
-    if (!result.canceled) {
-      navigateToResult(result.assets[0].uri);
+    playTap();
+    keepBgmAlive();
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        quality: 1,
+      });
+      if (!result.canceled) {
+        navigateToResult(result.assets[0].uri);
+      }
+    } finally {
+      clearBgmAlive();
     }
   };
 
@@ -86,7 +101,7 @@ export default function HomeScreen() {
             elevation: 2,
           }}
         >
-          <Text style={{ color: '#8B6F5E', fontSize: 14, fontWeight: 'bold' }}>
+          <Text style={{ color: '#8B6F5E', fontSize: 14, fontFamily: 'ZenMaruGothic-Bold' }}>
             しゃしんをえらんでね！
           </Text>
           {/* 吹き出し上部の三角ポインタ */}
@@ -116,12 +131,12 @@ export default function HomeScreen() {
         }
         className="items-center gap-1"
       >
-        <Text className="text-4xl font-bold text-cocoa">snappoly</Text>
+        <Text className="text-4xl font-maru text-cocoa">snappoly</Text>
         <Animated.Text
           entering={
             reducedMotion ? undefined : FadeInDown.duration(500).delay(250)
           }
-          className="text-base text-cocoa-light"
+          className="font-maru text-base text-cocoa-light"
         >
           しゃしんをカクカクアートにしよう！
         </Animated.Text>
@@ -145,7 +160,7 @@ export default function HomeScreen() {
           className="min-h-[64px] rounded-full bg-pastel-pink"
           style={{ elevation: 4 }}
         >
-          <Text className="text-xl font-bold text-white">
+          <Text className="font-maru text-xl text-white">
             {'📷  しゃしんをとる'}
           </Text>
         </AnimatedPressable>
@@ -156,7 +171,7 @@ export default function HomeScreen() {
           className="min-h-[64px] rounded-full bg-pastel-sky"
           style={{ elevation: 4 }}
         >
-          <Text className="text-xl font-bold text-white">
+          <Text className="font-maru text-xl text-white">
             {'🖼️  アルバムからえらぶ'}
           </Text>
         </AnimatedPressable>

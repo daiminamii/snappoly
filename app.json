@@ -45,7 +45,8 @@
           "photosPermission": "カクカクアートをほぞんするよ！",
           "savePhotosPermission": "カクカクアートをほぞんするよ！"
         }
-      ]
+      ],
+      "expo-font"
     ],
     "extra": {
       "router": {},

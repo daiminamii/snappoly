@@ -5,6 +5,9 @@ export default {
   presets: [require('nativewind/preset')],
   theme: {
     extend: {
+      fontFamily: {
+        maru: ['ZenMaruGothic-Bold'],
+      },
       colors: {
         cream: { DEFAULT: '#FFF8F0', dark: '#FFF0E0' },
         'pastel-pink': { DEFAULT: '#FF8FAB', dark: '#E67A96' },
