@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { View, Text, Image } from 'react-native';
+import { View, Text, Image, Pressable } from 'react-native';
 import { router } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import * as Haptics from 'expo-haptics';
@@ -71,6 +71,26 @@ export default function HomeScreen() {
       {/* 背景装飾レイヤー */}
       <FloatingBackground variant="home" />
       <PawPrintDecoration />
+
+      {/* 設定ボタン（右上） */}
+      <Pressable
+        onPress={() => router.push('/settings')}
+        style={{
+          position: 'absolute',
+          top: 8,
+          right: 16,
+          width: 40,
+          height: 40,
+          borderRadius: 20,
+          backgroundColor: 'rgba(255,255,255,0.6)',
+          alignItems: 'center',
+          justifyContent: 'center',
+          elevation: 2,
+          zIndex: 10,
+        }}
+      >
+        <Text style={{ fontSize: 20 }}>{'⚙️'}</Text>
+      </Pressable>
 
       {/* マスコット + 吹き出しガイダンス */}
       <View className="items-center">

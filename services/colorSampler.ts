@@ -112,5 +112,8 @@ export async function buildMeshData(
     colors[base + 2] = color;
   }
 
-  return { positions, colors, width: imageWidth, height: imageHeight };
+  // パレット変換用にオリジナル色を保持（~12KB for ~3000要素）
+  const originalColors = new Int32Array(colors);
+
+  return { positions, colors, originalColors, width: imageWidth, height: imageHeight };
 }

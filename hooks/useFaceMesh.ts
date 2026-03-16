@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MeshData, ProcessingStatus } from '../types/Mesh';
-import { runMeshPipeline } from '../services/meshPipeline';
+import {
+  runMeshPipeline,
+  regenerateMesh,
+  type IntermediateCache,
+} from '../services/meshPipeline';
+import { useSettings } from '../contexts/SettingsContext';
 
 interface UseFaceMeshResult {
   mesh: MeshData | null;
@@ -10,6 +15,10 @@ interface UseFaceMeshResult {
   resizedUri: string | null;
   /** パイプライン再実行 */
   retry: () => void;
+  /** 密度を変えて再生成（resize+detect スキップ、高速） */
+  regenerate: (scatterCellSize: number, faceCellSize: number) => void;
+  /** 再生成中フラグ */
+  isRegenerating: boolean;
 }
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -24,7 +33,12 @@ export function useFaceMesh(imageUri: string | undefined): UseFaceMeshResult {
   const [error, setError] = useState<string | null>(null);
   const [resizedUri, setResizedUri] = useState<string | null>(null);
   const [runCount, setRunCount] = useState(0);
+  const [isRegenerating, setIsRegenerating] = useState(false);
   const cancelledRef = useRef(false);
+  const cacheRef = useRef<IntermediateCache | null>(null);
+  const regenIdRef = useRef(0);
+
+  const settings = useSettings();
 
   const retry = useCallback(() => {
     setRunCount((c) => c + 1);
@@ -38,16 +52,28 @@ export function useFaceMesh(imageUri: string | undefined): UseFaceMeshResult {
     setError(null);
     setResizedUri(null);
     setStatus('idle');
+    cacheRef.current = null;
 
     const run = async () => {
       try {
-        const result = await runMeshPipeline(imageUri, (s) => {
-          if (!cancelledRef.current) setStatus(s);
-        });
+        const result = await runMeshPipeline(
+          imageUri,
+          (s) => {
+            if (!cancelledRef.current) setStatus(s);
+          },
+          {
+            scatterCellSize: settings.meshDensity,
+            faceCellSize: settings.faceDensity,
+            maxDimension: settings.imageQuality,
+          },
+        );
 
         if (cancelledRef.current) return;
 
         setResizedUri(result.resizedUri);
+        if (result.intermediateCache) {
+          cacheRef.current = result.intermediateCache;
+        }
 
         if (result.mesh) {
           setMesh(result.mesh);
@@ -71,7 +97,46 @@ export function useFaceMesh(imageUri: string | undefined): UseFaceMeshResult {
     return () => {
       cancelledRef.current = true;
     };
-  }, [imageUri, runCount]);
+  }, [imageUri, runCount, settings.meshDensity, settings.faceDensity, settings.imageQuality]);
 
-  return { mesh, status, error, resizedUri, retry };
+  // 密度を変えて高速再生成（resize+detect スキップ）
+  const regenerate = useCallback(
+    (scatterCellSize: number, faceCellSize: number) => {
+      const cache = cacheRef.current;
+      if (!cache) return;
+
+      const id = ++regenIdRef.current;
+      setIsRegenerating(true);
+
+      regenerateMesh(cache, () => {}, { scatterCellSize, faceCellSize })
+        .then((result) => {
+          // 古いリクエストは無視
+          if (regenIdRef.current !== id) return;
+
+          if (result.mesh) {
+            setMesh(result.mesh);
+            setStatus('done');
+          }
+        })
+        .catch((e) => {
+          if (regenIdRef.current !== id) return;
+          console.error('regenerate error:', e);
+        })
+        .finally(() => {
+          if (regenIdRef.current === id) {
+            setIsRegenerating(false);
+          }
+        });
+    },
+    [],
+  );
+
+  // unmount 時にキャッシュクリア
+  useEffect(() => {
+    return () => {
+      cacheRef.current = null;
+    };
+  }, []);
+
+  return { mesh, status, error, resizedUri, retry, regenerate, isRegenerating };
 }

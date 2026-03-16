@@ -1,4 +1,4 @@
-import { useRef, useState, useEffect } from 'react';
+import { useRef, useState, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
@@ -33,16 +33,171 @@ import { ConfettiBurst, MiniConfetti } from '../components/ui/ConfettiBurst';
 import { FloatingBackground } from '../components/ui/FloatingBackground';
 import { useReducedMotion, SPRING_BOUNCY } from '../utils/animations';
 import { useSound } from '../hooks/useSound';
+import { useSettings } from '../contexts/SettingsContext';
+import Slider from '@react-native-community/slider';
+import {
+  applyPalette,
+  PALETTE_PREVIEWS,
+  PALETTE_LABELS,
+} from '../services/colorPalette';
+import type { PaletteId } from '../types/Settings';
+import { findTriangleAtPoint } from '../utils/hitTest';
+
+// おえかき用: 簡易 HSL→RGB（明るいランダム色生成用）
+function hslToRgbSimple(
+  h: number,
+  s: number,
+  l: number,
+): [number, number, number] {
+  const sf = s / 100;
+  const lf = l / 100;
+  const q = lf < 0.5 ? lf * (1 + sf) : lf + sf - lf * sf;
+  const p = 2 * lf - q;
+  const hf = h / 360;
+  const hue2rgb = (pp: number, qq: number, t: number) => {
+    let tt = t;
+    if (tt < 0) tt += 1;
+    if (tt > 1) tt -= 1;
+    if (tt < 1 / 6) return pp + (qq - pp) * 6 * tt;
+    if (tt < 1 / 2) return qq;
+    if (tt < 2 / 3) return pp + (qq - pp) * (2 / 3 - tt) * 6;
+    return pp;
+  };
+  return [
+    Math.round(hue2rgb(p, q, hf + 1 / 3) * 255),
+    Math.round(hue2rgb(p, q, hf) * 255),
+    Math.round(hue2rgb(p, q, hf - 1 / 3) * 255),
+  ];
+}
+
+const PALETTE_IDS: PaletteId[] = ['original', 'pastel', 'neon', 'monochrome', 'warm'];
 
 export default function ResultScreen() {
   const { imageUri } = useLocalSearchParams<{ imageUri: string }>();
-  const { mesh, status, error, resizedUri, retry } = useFaceMesh(imageUri);
+  const { mesh, status, error, resizedUri, retry, regenerate, isRegenerating } = useFaceMesh(imageUri);
   const canvasRef = useRef<SkiaDomView>(null);
   const { save, status: saveStatus } = useSaveToGallery(canvasRef);
   const [showOriginal, setShowOriginal] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
   const reducedMotion = useReducedMotion();
   const { playCelebrate, playTap } = useSound();
+  const { width: screenWidth } = useWindowDimensions();
+
+  // 密度スライダー（デバウンス 500ms で再生成）
+  const settings = useSettings();
+  const [sliderDensity, setSliderDensity] = useState(settings.meshDensity);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const handleDensityChange = (value: number) => {
+    setSliderDensity(value);
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => {
+      regenerate(value, settings.faceDensity);
+    }, 500);
+  };
+
+  // unmount 時にデバウンスタイマーをクリア
+  useEffect(() => {
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    };
+  }, []);
+
+  // カラーパレット
+  const [activePalette, setActivePalette] = useState<PaletteId>('original');
+  const [displayColors, setDisplayColors] = useState<Int32Array | null>(null);
+
+  // おえかきモード
+  const [paintMode, setPaintMode] = useState(false);
+  const paintColorsRef = useRef<Int32Array | null>(null);
+  const undoStackRef = useRef<Int32Array[]>([]);
+
+  // 組み立てアニメーション
+  const [assemblyDone, setAssemblyDone] = useState(false);
+
+  // 三角形を中心からの距離でソートしたインデックス順序 (初回のみ計算)
+  const sortedOrder = useMemo(() => {
+    if (!mesh) return null;
+    const triCount = mesh.positions.length / 6;
+    const cx = mesh.width / 2;
+    const cy = mesh.height / 2;
+
+    // 各三角形の重心と中心からの距離を計算
+    const indices = new Array(triCount);
+    for (let t = 0; t < triCount; t++) {
+      const base = t * 6;
+      const mx = (mesh.positions[base] + mesh.positions[base + 2] + mesh.positions[base + 4]) / 3;
+      const my = (mesh.positions[base + 1] + mesh.positions[base + 3] + mesh.positions[base + 5]) / 3;
+      const dist = (mx - cx) ** 2 + (my - cy) ** 2;
+      indices[t] = { index: t, dist };
+    }
+    indices.sort((a: { dist: number }, b: { dist: number }) => a.dist - b.dist);
+
+    // ソート順に positions と colors を並べ替えた新しい MeshData を作成
+    const sortedPositions = new Float32Array(mesh.positions.length);
+    const sortedColors = new Int32Array(mesh.colors.length);
+    const sortedOriginalColors = new Int32Array(mesh.originalColors.length);
+
+    for (let i = 0; i < triCount; i++) {
+      const srcBase = indices[i].index * 3;
+      const dstBase = i * 3;
+      for (let v = 0; v < 3; v++) {
+        sortedPositions[(dstBase + v) * 2] = mesh.positions[(srcBase + v) * 2];
+        sortedPositions[(dstBase + v) * 2 + 1] = mesh.positions[(srcBase + v) * 2 + 1];
+        sortedColors[dstBase + v] = mesh.colors[srcBase + v];
+        sortedOriginalColors[dstBase + v] = mesh.originalColors[srcBase + v];
+      }
+    }
+
+    return { sortedPositions, sortedColors, sortedOriginalColors };
+  }, [mesh]);
+
+  // ソート済み配列をメッシュに適用（一度だけ）
+  useEffect(() => {
+    if (!mesh || !sortedOrder) return;
+    mesh.positions = sortedOrder.sortedPositions;
+    mesh.colors = sortedOrder.sortedColors;
+    mesh.originalColors = sortedOrder.sortedOriginalColors;
+  }, [mesh, sortedOrder]);
+
+  // 組み立てアニメーション: JS 側で 30fps で頂点数を更新
+  const [visibleVerts, setVisibleVerts] = useState<number | undefined>(undefined);
+
+  useEffect(() => {
+    if (status !== 'done' || !mesh) return;
+
+    if (reducedMotion) {
+      setAssemblyDone(true);
+      setVisibleVerts(undefined);
+      return;
+    }
+
+    const totalVerts = mesh.positions.length / 2;
+    const totalTris = totalVerts / 3;
+    const duration = 1500;
+    const startTime = Date.now();
+
+    setVisibleVerts(0);
+
+    const tick = () => {
+      const elapsed = Date.now() - startTime;
+      const t = Math.min(elapsed / duration, 1);
+      // ease-out
+      const eased = 1 - (1 - t) * (1 - t);
+      const visibleTris = Math.floor(totalTris * eased);
+      setVisibleVerts(visibleTris * 3);
+
+      if (t < 1) {
+        requestAnimationFrame(tick);
+      } else {
+        setVisibleVerts(undefined); // 完了後は全表示
+        setAssemblyDone(true);
+      }
+    };
+
+    requestAnimationFrame(tick);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, mesh, reducedMotion]);
 
   const isProcessing =
     status === 'resizing' ||
@@ -60,6 +215,61 @@ export default function ResultScreen() {
       }
     }
   }, [status, mesh, reducedMotion, playCelebrate]);
+
+  // パレット変更時に色を再計算
+  useEffect(() => {
+    if (!mesh) return;
+    const newColors = applyPalette(mesh.originalColors, activePalette);
+    setDisplayColors(newColors);
+    // パレット変更時はおえかき編集をリセット
+    paintColorsRef.current = null;
+    undoStackRef.current = [];
+  }, [mesh, activePalette]);
+
+  // パレット選択ハンドラ
+  const handlePaletteSelect = (palette: PaletteId) => {
+    setActivePalette(palette);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    playTap();
+  };
+
+  // おえかきモード: 三角形タップで色変え
+  const handleTriangleTap = (triangleIndex: number) => {
+    if (!displayColors) return;
+
+    // undo 用に現在の色を保存
+    const currentColors = paintColorsRef.current ?? new Int32Array(displayColors);
+    undoStackRef.current.push(new Int32Array(currentColors));
+    if (undoStackRef.current.length > 20) undoStackRef.current.shift();
+
+    // ランダムな明るい色を生成
+    const hue = Math.random() * 360;
+    const [r, g, b] = hslToRgbSimple(hue, 80, 60);
+    // eslint-disable-next-line no-bitwise
+    const color = (0xff << 24) | (r << 16) | (g << 8) | b;
+
+    // 三角形の3頂点に同じ色を適用
+    const base = triangleIndex * 3;
+    const newColors = new Int32Array(currentColors);
+    newColors[base] = color;
+    newColors[base + 1] = color;
+    newColors[base + 2] = color;
+
+    paintColorsRef.current = newColors;
+    setDisplayColors(newColors);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    playTap();
+  };
+
+  // おえかき undo
+  const handleUndo = () => {
+    const stack = undoStackRef.current;
+    if (stack.length === 0) return;
+    const prev = stack.pop()!;
+    paintColorsRef.current = prev;
+    setDisplayColors(prev);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  };
 
   // 画像なしエラー
   if (!imageUri) {
@@ -118,6 +328,31 @@ export default function ResultScreen() {
     playTap();
   };
 
+  // メッシュタップ: おえかきモード時はヒットテスト、通常時は before/after
+  const handleCanvasPress = (event: { nativeEvent: { locationX: number; locationY: number } }) => {
+    if (paintMode && mesh) {
+      const scale = screenWidth / mesh.width;
+      const triIndex = findTriangleAtPoint(
+        event.nativeEvent.locationX,
+        event.nativeEvent.locationY,
+        mesh.positions,
+        scale,
+      );
+      if (triIndex !== null) {
+        handleTriangleTap(triIndex);
+      }
+    } else {
+      handleToggleOriginal();
+    }
+  };
+
+  // おえかきモードトグル
+  const handlePaintToggle = () => {
+    setPaintMode((v) => !v);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    playTap();
+  };
+
   return (
     <View className="flex-1">
       <FloatingBackground variant="result" />
@@ -137,14 +372,14 @@ export default function ResultScreen() {
           {'できたよ！✨'}
         </Animated.Text>
 
-        {/* Before/After トグル（クロスフェード） */}
+        {/* Before/After トグル or おえかきタップ */}
         <Animated.View
           entering={
             reducedMotion ? undefined : FadeIn.duration(400).delay(300)
           }
         >
-          <Pressable onPress={handleToggleOriginal}>
-            {showOriginal && resizedUri ? (
+          <Pressable onPress={handleCanvasPress}>
+            {showOriginal && resizedUri && !paintMode ? (
               <Animated.View
                 entering={reducedMotion ? undefined : FadeIn.duration(250)}
               >
@@ -154,15 +389,140 @@ export default function ResultScreen() {
               <Animated.View
                 entering={reducedMotion ? undefined : FadeIn.duration(250)}
               >
-                <FaceMeshCanvas ref={canvasRef} mesh={mesh} />
+                <FaceMeshCanvas
+                  ref={canvasRef}
+                  mesh={mesh}
+                  overrideColors={displayColors ?? undefined}
+                  visibleVertexCount={visibleVerts}
+                />
               </Animated.View>
             )}
           </Pressable>
         </Animated.View>
 
         <Text className="font-maru text-sm text-cocoa-light">
-          {showOriginal ? 'タップでアートにもどる' : 'タップでもとのしゃしん'}
+          {paintMode
+            ? 'さんかくをタップしていろをぬろう！'
+            : showOriginal
+              ? 'タップでアートにもどる'
+              : 'タップでもとのしゃしん'}
         </Text>
+
+        {/* おえかきモード + undo ボタン */}
+        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+          <AnimatedPressable
+            onPress={handlePaintToggle}
+            android_ripple={{ color: 'rgba(255,255,255,0.3)' }}
+            className="rounded-full px-4 py-2"
+            style={{
+              backgroundColor: paintMode ? '#FF8FAB' : '#E8DED4',
+              elevation: 2,
+            }}
+          >
+            <Text
+              className="font-maru text-sm"
+              style={{ color: paintMode ? 'white' : '#8B6F5E' }}
+            >
+              {paintMode ? 'おえかきちゅう' : 'おえかきモード'}
+            </Text>
+          </AnimatedPressable>
+
+          {paintMode && undoStackRef.current.length > 0 && (
+            <AnimatedPressable
+              onPress={handleUndo}
+              android_ripple={{ color: 'rgba(0,0,0,0.1)' }}
+              className="rounded-full px-3 py-2"
+              style={{ backgroundColor: '#E8DED4', elevation: 2 }}
+            >
+              <Text className="font-maru text-sm text-cocoa">もどす</Text>
+            </AnimatedPressable>
+          )}
+        </View>
+
+        {/* 密度スライダー */}
+        <Animated.View
+          entering={reducedMotion ? undefined : FadeIn.duration(300).delay(350)}
+          style={{ width: '100%', paddingHorizontal: 4 }}
+        >
+          <Text className="font-maru text-sm text-cocoa" style={{ marginBottom: 2 }}>
+            さんかくのおおきさ
+          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Text style={{ fontSize: 12 }}>{'🔺🔺🔺'}</Text>
+            <View style={{ flex: 1 }}>
+              <Slider
+                minimumValue={20}
+                maximumValue={80}
+                step={5}
+                value={sliderDensity}
+                onValueChange={handleDensityChange}
+                minimumTrackTintColor="#FF8FAB"
+                maximumTrackTintColor="#E8DED4"
+                thumbTintColor="#FF8FAB"
+              />
+            </View>
+            <Text style={{ fontSize: 12 }}>{'🔺'}</Text>
+            {isRegenerating && (
+              <ActivityIndicator size="small" color="#FF8FAB" />
+            )}
+          </View>
+        </Animated.View>
+
+        {/* カラーパレット選択 */}
+        <Animated.View
+          entering={
+            reducedMotion ? undefined : FadeIn.duration(300).delay(400)
+          }
+        >
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: 10, paddingHorizontal: 4 }}
+          >
+            {PALETTE_IDS.map((id) => (
+              <Pressable
+                key={id}
+                onPress={() => handlePaletteSelect(id)}
+                style={{
+                  alignItems: 'center',
+                  gap: 4,
+                  opacity: activePalette === id ? 1 : 0.6,
+                }}
+              >
+                {/* 色プレビュー丸 */}
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    borderRadius: 20,
+                    overflow: 'hidden',
+                    borderWidth: activePalette === id ? 3 : 1,
+                    borderColor: activePalette === id ? '#FF8FAB' : '#D4C4B4',
+                  }}
+                >
+                  {PALETTE_PREVIEWS[id].map((color, i) => (
+                    <View
+                      key={i}
+                      style={{
+                        width: 16,
+                        height: 32,
+                        backgroundColor: color,
+                      }}
+                    />
+                  ))}
+                </View>
+                <Text
+                  className="font-maru"
+                  style={{
+                    fontSize: 11,
+                    color: activePalette === id ? '#8B6F5E' : '#A89080',
+                  }}
+                >
+                  {PALETTE_LABELS[id]}
+                </Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </Animated.View>
 
         {/* 保存成功フィードバック（バウンス + ミニ confetti） */}
         {saveStatus === 'saved' && (

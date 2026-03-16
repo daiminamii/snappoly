@@ -10,11 +10,11 @@ const DEDUP_DISTANCE = 1.0;
 /** 境界の辺ごとの分割数 */
 const BOUNDARY_DIVISIONS = 8;
 
-/** 背景スキャッター点のセルサイズ（px） — 大きいほど荒い三角 */
-const SCATTER_CELL_SIZE = 40;
+/** 背景スキャッター点のセルサイズ（px） — 大きいほど荒い三角（デフォルト） */
+const DEFAULT_SCATTER_CELL_SIZE = 40;
 
-/** 顔領域の密なグリッドのセルサイズ（px） */
-const FACE_CELL_SIZE = 35;
+/** 顔領域の密なグリッドのセルサイズ（px）（デフォルト） */
+const DEFAULT_FACE_CELL_SIZE = 35;
 
 /**
  * 連続する3点が直線上にある場合、中間点を除去する
@@ -94,10 +94,10 @@ function generateBoundaryPoints(width: number, height: number): Point[] {
 /**
  * 画像全体にジッター付きグリッド点を生成（背景用）
  */
-function generateScatterPoints(width: number, height: number): Point[] {
+function generateScatterPoints(width: number, height: number, cellSize: number = DEFAULT_SCATTER_CELL_SIZE): Point[] {
   const points: Point[] = [];
-  const cols = Math.ceil(width / SCATTER_CELL_SIZE);
-  const rows = Math.ceil(height / SCATTER_CELL_SIZE);
+  const cols = Math.ceil(width / cellSize);
+  const rows = Math.ceil(height / cellSize);
 
   // 簡易シード付き乱数（同じ画像サイズなら同じ結果）
   let seed = 42;
@@ -106,12 +106,12 @@ function generateScatterPoints(width: number, height: number): Point[] {
     return (seed - 1) / 2147483646;
   };
 
-  const jitter = SCATTER_CELL_SIZE * 0.4;
+  const jitter = cellSize * 0.4;
 
   for (let r = 1; r < rows; r++) {
     for (let c = 1; c < cols; c++) {
-      const cx = c * SCATTER_CELL_SIZE;
-      const cy = r * SCATTER_CELL_SIZE;
+      const cx = c * cellSize;
+      const cy = r * cellSize;
       const x = cx + (rand() - 0.5) * 2 * jitter;
       const y = cy + (rand() - 0.5) * 2 * jitter;
       if (x > 0 && x < width && y > 0 && y < height) {
@@ -126,7 +126,7 @@ function generateScatterPoints(width: number, height: number): Point[] {
 /**
  * 顔バウンディングボックス内に密なグリッド点を生成
  */
-function generateFaceDensePoints(rects: Rect[]): Point[] {
+function generateFaceDensePoints(rects: Rect[], cellSize: number = DEFAULT_FACE_CELL_SIZE): Point[] {
   const points: Point[] = [];
 
   let seed = 123;
@@ -136,9 +136,9 @@ function generateFaceDensePoints(rects: Rect[]): Point[] {
   };
 
   for (const rect of rects) {
-    const cols = Math.max(1, Math.ceil(rect.width / FACE_CELL_SIZE));
-    const rows = Math.max(1, Math.ceil(rect.height / FACE_CELL_SIZE));
-    const jitter = FACE_CELL_SIZE * 0.3;
+    const cols = Math.max(1, Math.ceil(rect.width / cellSize));
+    const rows = Math.max(1, Math.ceil(rect.height / cellSize));
+    const jitter = cellSize * 0.3;
 
     for (let r = 0; r <= rows; r++) {
       for (let c = 0; c <= cols; c++) {
@@ -161,6 +161,11 @@ export interface TriangulationResult {
   triangles: Uint32Array;
 }
 
+export interface TriangulateOptions {
+  scatterCellSize?: number;
+  faceCellSize?: number;
+}
+
 /**
  * 顔の輪郭点 + 顔バウンディングボックス密度 + 背景スキャッター + 画像境界 → Delaunay 三角形分割
  */
@@ -169,10 +174,11 @@ export function triangulate(
   faceRects: Rect[],
   imageWidth: number,
   imageHeight: number,
+  options?: TriangulateOptions,
 ): TriangulationResult {
   const filtered = removeCollinearPoints(facePoints);
-  const faceDense = generateFaceDensePoints(faceRects);
-  const scatter = generateScatterPoints(imageWidth, imageHeight);
+  const faceDense = generateFaceDensePoints(faceRects, options?.faceCellSize);
+  const scatter = generateScatterPoints(imageWidth, imageHeight, options?.scatterCellSize);
   const boundary = generateBoundaryPoints(imageWidth, imageHeight);
   const combined = deduplicatePoints([
     ...filtered,

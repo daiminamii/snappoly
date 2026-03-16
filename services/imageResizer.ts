@@ -1,6 +1,6 @@
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 
-const MAX_DIMENSION = 1024;
+const DEFAULT_MAX_DIMENSION = 1024;
 
 interface ResizeResult {
   uri: string;
@@ -8,19 +8,19 @@ interface ResizeResult {
   height: number;
 }
 
-export async function resizeImage(uri: string): Promise<ResizeResult> {
+export async function resizeImage(uri: string, maxDimension: number = DEFAULT_MAX_DIMENSION): Promise<ResizeResult> {
   const result = await manipulateAsync(
     uri,
-    [{ resize: { width: MAX_DIMENSION } }],
+    [{ resize: { width: maxDimension } }],
     { compress: 1, format: SaveFormat.JPEG },
   );
 
   // manipulateAsync が width 基準でリサイズ → height は自動計算
   // 縦長画像の場合は height 基準にリサイズし直す
-  if (result.height > MAX_DIMENSION) {
+  if (result.height > maxDimension) {
     const refit = await manipulateAsync(
       uri,
-      [{ resize: { height: MAX_DIMENSION } }],
+      [{ resize: { height: maxDimension } }],
       { compress: 1, format: SaveFormat.JPEG },
     );
     return { uri: refit.uri, width: refit.width, height: refit.height };

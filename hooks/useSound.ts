@@ -1,6 +1,7 @@
 import { useEffect, useRef, useCallback } from 'react';
 import { Audio } from 'expo-av';
 import { useReducedMotion } from '../utils/animations';
+import { useSettings } from '../contexts/SettingsContext';
 
 // 効果音ソースの定義（require はビルド時に解決される）
 const SOUND_SOURCES = {
@@ -17,6 +18,7 @@ export function useSound() {
   const soundsRef = useRef<Map<string, Audio.Sound>>(new Map());
   const readyPromiseRef = useRef<Promise<void>>();
   const reducedMotion = useReducedMotion();
+  const { sfxEnabled } = useSettings();
 
   // マウント時に全効果音をプリロード
   useEffect(() => {
@@ -58,7 +60,7 @@ export function useSound() {
   // プリロード完了を待ってから先頭リプレイ
   const play = useCallback(
     async (name: SoundName) => {
-      if (reducedMotion) return;
+      if (reducedMotion || !sfxEnabled) return;
 
       await readyPromiseRef.current;
 
@@ -71,7 +73,7 @@ export function useSound() {
         console.warn(`Sound play failed: ${name}`, e);
       }
     },
-    [reducedMotion],
+    [reducedMotion, sfxEnabled],
   );
 
   // 便利メソッド

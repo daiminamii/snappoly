@@ -15,6 +15,8 @@ export interface MeshData {
   positions: Float32Array;
   /** 頂点ごとの Skia カラー（Int32） */
   colors: Int32Array;
+  /** 元画像から取得したオリジナル色（パレット変換のベース） */
+  originalColors: Int32Array;
   /** 元画像の幅 */
   width: number;
   /** 元画像の高さ */

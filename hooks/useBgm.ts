@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 import type { AppStateStatus } from 'react-native';
 import { Audio } from 'expo-av';
+import { useSettings } from '../contexts/SettingsContext';
 
 /**
  * アプリ起動中にBGMをループ再生する hook
@@ -26,6 +27,9 @@ export function clearBgmAlive() {
 
 export function useBgm() {
   const soundRef = useRef<Audio.Sound | null>(null);
+  const { bgmEnabled } = useSettings();
+  const bgmEnabledRef = useRef(bgmEnabled);
+  bgmEnabledRef.current = bgmEnabled;
 
   // BGM のロードと再生開始
   useEffect(() => {
@@ -60,13 +64,25 @@ export function useBgm() {
     };
   }, []);
 
+  // BGM 設定連動: 無効時は pause、有効時は play
+  useEffect(() => {
+    if (!soundRef.current) return;
+    if (bgmEnabled) {
+      soundRef.current.playAsync().catch(() => {});
+    } else {
+      soundRef.current.pauseAsync().catch(() => {});
+    }
+  }, [bgmEnabled]);
+
   // AppState 連動: フラグに応じて pauseAsync をスキップ or 実行
   useEffect(() => {
     const handleAppStateChange = async (state: AppStateStatus) => {
       if (state === 'active') {
-        // フォアグラウンド復帰: フラグリセット + 再開（鳴り続けてれば no-op）
+        // フォアグラウンド復帰: フラグリセット + 設定有効なら再開
         backgroundKeepAlive = false;
-        await soundRef.current?.playAsync().catch(() => {});
+        if (bgmEnabledRef.current) {
+          await soundRef.current?.playAsync().catch(() => {});
+        }
       } else {
         // バックグラウンド移行
         if (backgroundKeepAlive) {
