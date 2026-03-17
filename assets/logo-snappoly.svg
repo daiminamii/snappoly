@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 140" width="480" height="140">
+  <defs>
+    <linearGradient id="g-s" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FF9EC0"/><stop offset="100%" stop-color="#FF6B8A"/>
+    </linearGradient>
+    <linearGradient id="g-n" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFD470"/><stop offset="100%" stop-color="#FFB347"/>
+    </linearGradient>
+    <linearGradient id="g-a" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#87DCEB"/><stop offset="100%" stop-color="#5BC0DE"/>
+    </linearGradient>
+    <linearGradient id="g-p" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#B8A0E8"/><stop offset="100%" stop-color="#9B7ED8"/>
+    </linearGradient>
+    <linearGradient id="g-p2" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#7EDCA0"/><stop offset="100%" stop-color="#5BB88A"/>
+    </linearGradient>
+    <linearGradient id="g-o" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FF9EC0"/><stop offset="100%" stop-color="#FF6B8A"/>
+    </linearGradient>
+    <linearGradient id="g-l" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFD470"/><stop offset="100%" stop-color="#FFB347"/>
+    </linearGradient>
+    <linearGradient id="g-y" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#87DCEB"/><stop offset="100%" stop-color="#5BC0DE"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 装飾: 小さな三角形 -->
+  <polygon points="52,35 60,20 68,35" fill="#FFB347" opacity="0.7"/>
+  <polygon points="412,30 420,15 428,30" fill="#5BC0DE" opacity="0.7"/>
+  <polygon points="230,12 237,2 244,12" fill="#DDA0DD" opacity="0.6"/>
+  <polygon points="140,10 146,2 152,10" fill="#7EDCA0" opacity="0.6"/>
+  <polygon points="340,10 346,2 352,10" fill="#FF6B8A" opacity="0.6"/>
+
+  <!-- キラキラ装飾 -->
+  <text x="82" y="22" font-size="14" fill="#FFD470" opacity="0.8">✦</text>
+  <text x="400" y="50" font-size="12" fill="#FF9EC0" opacity="0.8">✦</text>
+  <text x="270" y="16" font-size="10" fill="#87DCEB" opacity="0.7">✦</text>
+
+  <!-- 全レイヤーを1つの g でセンタリング -->
+  <!-- 文字幅約310px → 左端 = (480-310)/2 = 85 -->
+
+  <!-- 3D押し出し影（3px右下にオフセット） -->
+  <g font-family="'Nunito', 'Rounded Mplus 1c', 'Arial Rounded MT Bold', sans-serif" font-weight="900" font-size="72" opacity="0.3">
+    <text x="88" y="81" fill="#5C3D2E">s</text>
+    <text x="128" y="81" fill="#5C3D2E">n</text>
+    <text x="175" y="81" fill="#5C3D2E">a</text>
+    <text x="218" y="81" fill="#5C3D2E">p</text>
+    <text x="260" y="81" fill="#5C3D2E">p</text>
+    <text x="302" y="81" fill="#5C3D2E">o</text>
+    <text x="344" y="81" fill="#5C3D2E">l</text>
+    <text x="365" y="81" fill="#5C3D2E">y</text>
+  </g>
+
+  <!-- 太い縁取り + カラフル文字 -->
+  <g font-family="'Nunito', 'Rounded Mplus 1c', 'Arial Rounded MT Bold', sans-serif" font-weight="900" font-size="72"
+     stroke="#5C3D2E" stroke-width="6" stroke-linejoin="round" paint-order="stroke fill">
+    <text x="85" y="78" fill="url(#g-s)">s</text>
+    <text x="125" y="78" fill="url(#g-n)">n</text>
+    <text x="172" y="78" fill="url(#g-a)">a</text>
+    <text x="215" y="78" fill="url(#g-p)">p</text>
+    <text x="257" y="78" fill="url(#g-p2)">p</text>
+    <text x="299" y="78" fill="url(#g-o)">o</text>
+    <text x="341" y="78" fill="url(#g-l)">l</text>
+    <text x="362" y="78" fill="url(#g-y)">y</text>
+  </g>
+
+  <!-- 白いハイライト -->
+  <clipPath id="top-clip">
+    <rect x="0" y="20" width="480" height="30"/>
+  </clipPath>
+  <g font-family="'Nunito', 'Rounded Mplus 1c', 'Arial Rounded MT Bold', sans-serif" font-weight="900" font-size="72" fill="white" opacity="0.25" clip-path="url(#top-clip)">
+    <text x="85" y="78">s</text>
+    <text x="125" y="78">n</text>
+    <text x="172" y="78">a</text>
+    <text x="215" y="78">p</text>
+    <text x="257" y="78">p</text>
+    <text x="299" y="78">o</text>
+    <text x="341" y="78">l</text>
+    <text x="362" y="78">y</text>
+  </g>
+
+  <!-- "a" の上に三角形モチーフ -->
+  <polygon points="186,22 194,10 202,22" fill="#FFB347" stroke="#5C3D2E" stroke-width="2" stroke-linejoin="round"/>
+
+  <!-- サブタイトル -->
+  <text x="240" y="128" font-family="'Zen Maru Gothic', 'Rounded Mplus 1c', sans-serif" font-weight="700" font-size="13" fill="#8B6F5E" text-anchor="middle" letter-spacing="1.5">しゃしんをカクカクアートにしよう！</text>
+</svg>

@@ -105,13 +105,11 @@ export function AnimatedSplash({ onComplete }: AnimatedSplashProps) {
           />
         </Animated.View>
 
-        <Animated.Text style={[styles.title, titleStyle]}>
-          snappoly
-        </Animated.Text>
-
-        <Animated.Text style={[styles.subtitle, titleStyle]}>
-          しゃしんをカクカクアートにしよう！
-        </Animated.Text>
+        <Animated.Image
+          source={require('../../assets/logo-snappoly.png')}
+          style={[styles.logo, titleStyle]}
+          resizeMode="contain"
+        />
       </LinearGradient>
     </Animated.View>
   );
@@ -132,14 +130,8 @@ const styles = StyleSheet.create({
     width: 140,
     height: 140,
   },
-  title: {
-    fontFamily: 'ZenMaruGothic-Bold',
-    fontSize: 36,
-    color: '#8B6F5E',
-  },
-  subtitle: {
-    fontFamily: 'ZenMaruGothic-Bold',
-    fontSize: 16,
-    color: '#A89080',
+  logo: {
+    width: 300,
+    height: 75,
   },
 });

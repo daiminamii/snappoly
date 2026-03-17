@@ -1,8 +1,8 @@
-import { useEffect } from 'react';
-import { View, Text, Image, Pressable } from 'react-native';
-import { router } from 'expo-router';
-import * as ImagePicker from 'expo-image-picker';
-import * as Haptics from 'expo-haptics';
+import { useEffect } from "react";
+import { View, Text, Image, Pressable } from "react-native";
+import { router } from "expo-router";
+import * as ImagePicker from "expo-image-picker";
+import * as Haptics from "expo-haptics";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -13,13 +13,13 @@ import Animated, {
   FadeInUp,
   ZoomIn,
   Easing,
-} from 'react-native-reanimated';
-import { AnimatedPressable } from '../components/ui/AnimatedPressable';
-import { PawPrintDecoration } from '../components/ui/PawPrintDecoration';
-import { FloatingBackground } from '../components/ui/FloatingBackground';
-import { useReducedMotion, SPRING_BOUNCY } from '../utils/animations';
-import { useSound } from '../hooks/useSound';
-import { keepBgmAlive, clearBgmAlive } from '../hooks/useBgm';
+} from "react-native-reanimated";
+import { AnimatedPressable } from "../components/ui/AnimatedPressable";
+import { PawPrintDecoration } from "../components/ui/PawPrintDecoration";
+import { FloatingBackground } from "../components/ui/FloatingBackground";
+import { useReducedMotion, SPRING_BOUNCY } from "../utils/animations";
+import { useSound } from "../hooks/useSound";
+import { keepBgmAlive, clearBgmAlive } from "../hooks/useBgm";
 
 export default function HomeScreen() {
   const reducedMotion = useReducedMotion();
@@ -27,7 +27,7 @@ export default function HomeScreen() {
 
   // 結果画面へ遷移
   const navigateToResult = (uri: string) => {
-    router.push({ pathname: '/result', params: { imageUri: uri } });
+    router.push({ pathname: "/result", params: { imageUri: uri } });
   };
 
   // カメラ撮影
@@ -37,7 +37,7 @@ export default function HomeScreen() {
     keepBgmAlive();
     try {
       const result = await ImagePicker.launchCameraAsync({
-        mediaTypes: ['images'],
+        mediaTypes: ["images"],
         quality: 1,
       });
       if (!result.canceled) {
@@ -55,7 +55,7 @@ export default function HomeScreen() {
     keepBgmAlive();
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
+        mediaTypes: ["images"],
         quality: 1,
       });
       if (!result.canceled) {
@@ -67,33 +67,46 @@ export default function HomeScreen() {
   };
 
   return (
-    <View className="flex-1 items-center justify-center gap-6 px-8">
+    <View className="flex-1 items-center justify-center gap-28 px-8">
       {/* 背景装飾レイヤー */}
       <FloatingBackground variant="home" />
       <PawPrintDecoration />
 
       {/* 設定ボタン（右上） */}
       <Pressable
-        onPress={() => router.push('/settings')}
+        onPress={() => router.push("/settings")}
         style={{
-          position: 'absolute',
+          position: "absolute",
           top: 8,
           right: 16,
           width: 40,
           height: 40,
           borderRadius: 20,
-          backgroundColor: 'rgba(255,255,255,0.6)',
-          alignItems: 'center',
-          justifyContent: 'center',
+          backgroundColor: "rgba(255,255,255,0.6)",
+          alignItems: "center",
+          justifyContent: "center",
           elevation: 2,
           zIndex: 10,
         }}
       >
-        <Text style={{ fontSize: 20 }}>{'⚙️'}</Text>
+        <Text style={{ fontSize: 20 }}>{"⚙️"}</Text>
       </Pressable>
 
+      {/* ロゴ */}
+      <Animated.View
+        entering={
+          reducedMotion ? undefined : FadeInDown.duration(500).delay(150)
+        }
+      >
+        <Image
+          source={require("../assets/logo-snappoly.png")}
+          style={{ width: 320, height: 94 }}
+          resizeMode="contain"
+        />
+      </Animated.View>
+
       {/* マスコット + 吹き出しガイダンス */}
-      <View className="items-center">
+      <View style={{ alignItems: "center" }}>
         <Animated.View
           entering={
             reducedMotion
@@ -114,53 +127,41 @@ export default function HomeScreen() {
           }
           style={{
             marginTop: 8,
-            backgroundColor: 'white',
+            backgroundColor: "white",
             paddingHorizontal: 16,
             paddingVertical: 8,
             borderRadius: 16,
             elevation: 2,
           }}
         >
-          <Text style={{ color: '#8B6F5E', fontSize: 14, fontFamily: 'ZenMaruGothic-Bold' }}>
+          <Text
+            style={{
+              color: "#8B6F5E",
+              fontSize: 14,
+              fontFamily: "ZenMaruGothic-Bold",
+            }}
+          >
             しゃしんをえらんでね！
           </Text>
           {/* 吹き出し上部の三角ポインタ */}
           <View
             style={{
-              position: 'absolute',
+              position: "absolute",
               top: -8,
-              left: '50%',
+              left: "50%",
               marginLeft: -8,
               width: 0,
               height: 0,
               borderLeftWidth: 8,
               borderRightWidth: 8,
               borderBottomWidth: 8,
-              borderLeftColor: 'transparent',
-              borderRightColor: 'transparent',
-              borderBottomColor: 'white',
+              borderLeftColor: "transparent",
+              borderRightColor: "transparent",
+              borderBottomColor: "white",
             }}
           />
         </Animated.View>
       </View>
-
-      {/* タイトル + サブタイトル */}
-      <Animated.View
-        entering={
-          reducedMotion ? undefined : FadeInDown.duration(500).delay(150)
-        }
-        className="items-center gap-1"
-      >
-        <Text className="text-4xl font-maru text-cocoa">snappoly</Text>
-        <Animated.Text
-          entering={
-            reducedMotion ? undefined : FadeInDown.duration(500).delay(250)
-          }
-          className="font-maru text-base text-cocoa-light"
-        >
-          しゃしんをカクカクアートにしよう！
-        </Animated.Text>
-      </Animated.View>
 
       {/* アクションボタン */}
       <Animated.View
@@ -176,23 +177,23 @@ export default function HomeScreen() {
       >
         <AnimatedPressable
           onPress={handleTakePhoto}
-          android_ripple={{ color: 'rgba(255,255,255,0.3)' }}
+          android_ripple={{ color: "rgba(255,255,255,0.3)" }}
           className="min-h-[64px] rounded-full bg-pastel-pink"
           style={{ elevation: 4 }}
         >
           <Text className="font-maru text-xl text-white">
-            {'📷  しゃしんをとる'}
+            {"📷  しゃしんをとる"}
           </Text>
         </AnimatedPressable>
 
         <AnimatedPressable
           onPress={handlePickImage}
-          android_ripple={{ color: 'rgba(255,255,255,0.3)' }}
+          android_ripple={{ color: "rgba(255,255,255,0.3)" }}
           className="min-h-[64px] rounded-full bg-pastel-sky"
           style={{ elevation: 4 }}
         >
           <Text className="font-maru text-xl text-white">
-            {'🖼️  アルバムからえらぶ'}
+            {"🖼️  アルバムからえらぶ"}
           </Text>
         </AnimatedPressable>
       </Animated.View>
@@ -241,7 +242,7 @@ function IdleMascot({ reducedMotion }: { reducedMotion: boolean }) {
   return (
     <Animated.View style={animatedStyle}>
       <Image
-        source={require('../assets/mascot.png')}
+        source={require("../assets/mascot.png")}
         style={{ width: 120, height: 120 }}
         resizeMode="contain"
       />
