@@ -15,6 +15,15 @@ import { SettingsProvider } from '../contexts/SettingsContext';
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
+  return (
+    <SettingsProvider>
+      <InnerLayout />
+    </SettingsProvider>
+  );
+}
+
+/** フォント・BGM・スプラッシュ・ナビゲーションを管理する内部レイアウト */
+function InnerLayout() {
   // splashDone を ref で管理（戻るナビゲーション時の再表示防止）
   const splashDoneRef = useRef(false);
   const [showSplash, setShowSplash] = useState(true);
@@ -47,30 +56,28 @@ export default function RootLayout() {
   };
 
   return (
-    <SettingsProvider>
-      <SafeAreaProvider>
-        {/* cream → cream-dark の縦グラデーション背景 */}
-        <LinearGradient
-          colors={['#FFF8F0', '#FFE8D0']}
-          style={{ flex: 1 }}
-        >
-          <SafeAreaView className="flex-1">
-            <StatusBar style="dark" />
-            <Stack
-              screenOptions={{
-                headerShown: false,
-                animation: 'slide_from_right',
-                contentStyle: { backgroundColor: 'transparent' },
-              }}
-            />
-          </SafeAreaView>
-        </LinearGradient>
+    <SafeAreaProvider>
+      {/* cream → cream-dark の縦グラデーション背景 */}
+      <LinearGradient
+        colors={['#FFF8F0', '#FFE8D0']}
+        style={{ flex: 1 }}
+      >
+        <SafeAreaView className="flex-1">
+          <StatusBar style="dark" />
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              animation: 'slide_from_right',
+              contentStyle: { backgroundColor: 'transparent' },
+            }}
+          />
+        </SafeAreaView>
+      </LinearGradient>
 
-        {/* カスタムスプラッシュオーバーレイ */}
-        {showSplash && !splashDoneRef.current && (
-          <AnimatedSplash onComplete={handleSplashComplete} />
-        )}
-      </SafeAreaProvider>
-    </SettingsProvider>
+      {/* カスタムスプラッシュオーバーレイ */}
+      {showSplash && !splashDoneRef.current && (
+        <AnimatedSplash onComplete={handleSplashComplete} />
+      )}
+    </SafeAreaProvider>
   );
 }

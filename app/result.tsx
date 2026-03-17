@@ -83,23 +83,37 @@ export default function ResultScreen() {
   const { playCelebrate, playTap } = useSound();
   const { width: screenWidth } = useWindowDimensions();
 
-  // 密度スライダー（デバウンス 500ms で再生成）
+  // こまかさスライダー（操作後 500ms でメッシュ再生成）
   const settings = useSettings();
-  const [sliderDensity, setSliderDensity] = useState(settings.meshDensity);
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [sliderMeshDensity, setSliderMeshDensity] = useState(settings.meshDensity);
+  const [sliderFaceDensity, setSliderFaceDensity] = useState(settings.faceDensity);
+  const meshDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const faceDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const handleDensityChange = (value: number) => {
-    setSliderDensity(value);
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => {
-      regenerate(value, settings.faceDensity);
+  const handleMeshDensityChange = (value: number) => {
+    setSliderMeshDensity(value);
+    if (meshDebounceRef.current) clearTimeout(meshDebounceRef.current);
+    meshDebounceRef.current = setTimeout(() => {
+      regenerate(value, sliderFaceDensity);
     }, 500);
   };
 
-  // unmount 時にデバウンスタイマーをクリア
+  const handleFaceDensityChange = (value: number) => {
+    setSliderFaceDensity(value);
+    if (faceDebounceRef.current) clearTimeout(faceDebounceRef.current);
+    faceDebounceRef.current = setTimeout(() => {
+      regenerate(sliderMeshDensity, value);
+    }, 500);
+  };
+
+  // こまかさ調整パネルの開閉
+  const [densityOpen, setDensityOpen] = useState(false);
+
+  // クリーンアップ
   useEffect(() => {
     return () => {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
+      if (meshDebounceRef.current) clearTimeout(meshDebounceRef.current);
+      if (faceDebounceRef.current) clearTimeout(faceDebounceRef.current);
     };
   }, []);
 
@@ -439,33 +453,88 @@ export default function ResultScreen() {
           )}
         </View>
 
-        {/* 密度スライダー */}
+        {/* こまかさ調整パネル（折りたたみ） */}
         <Animated.View
           entering={reducedMotion ? undefined : FadeIn.duration(300).delay(350)}
-          style={{ width: '100%', paddingHorizontal: 4 }}
+          style={{ width: '100%' }}
         >
-          <Text className="font-maru text-sm text-cocoa" style={{ marginBottom: 2 }}>
-            さんかくのおおきさ
-          </Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Text style={{ fontSize: 12 }}>{'🔺🔺🔺'}</Text>
-            <View style={{ flex: 1 }}>
-              <Slider
-                minimumValue={20}
-                maximumValue={80}
-                step={5}
-                value={sliderDensity}
-                onValueChange={handleDensityChange}
-                minimumTrackTintColor="#FF8FAB"
-                maximumTrackTintColor="#E8DED4"
-                thumbTintColor="#FF8FAB"
-              />
+          <Pressable
+            onPress={() => {
+              setDensityOpen((v) => !v);
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            }}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              backgroundColor: '#F0E8E0',
+              borderRadius: 16,
+              paddingHorizontal: 16,
+              paddingVertical: 10,
+            }}
+          >
+            <Text className="font-maru text-sm text-cocoa">
+              こまかさちょうせい
+            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              {isRegenerating && (
+                <ActivityIndicator size="small" color="#FF8FAB" />
+              )}
+              <Text style={{ fontSize: 16 }}>
+                {densityOpen ? '▲' : '▼'}
+              </Text>
             </View>
-            <Text style={{ fontSize: 12 }}>{'🔺'}</Text>
-            {isRegenerating && (
-              <ActivityIndicator size="small" color="#FF8FAB" />
-            )}
-          </View>
+          </Pressable>
+
+          {densityOpen && (
+            <View style={{ paddingHorizontal: 4, paddingTop: 8, gap: 8 }}>
+              {/* はいけいのこまかさ */}
+              <View>
+                <Text className="font-maru text-xs text-cocoa" style={{ marginBottom: 2 }}>
+                  はいけいのこまかさ
+                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Text style={{ fontSize: 12 }}>{'🔺🔺🔺'}</Text>
+                  <View style={{ flex: 1 }}>
+                    <Slider
+                      minimumValue={20}
+                      maximumValue={80}
+                      step={5}
+                      value={sliderMeshDensity}
+                      onValueChange={handleMeshDensityChange}
+                      minimumTrackTintColor="#FF8FAB"
+                      maximumTrackTintColor="#E8DED4"
+                      thumbTintColor="#FF8FAB"
+                    />
+                  </View>
+                  <Text style={{ fontSize: 12 }}>{'🔺'}</Text>
+                </View>
+              </View>
+
+              {/* おかおのこまかさ */}
+              <View>
+                <Text className="font-maru text-xs text-cocoa" style={{ marginBottom: 2 }}>
+                  おかおのこまかさ
+                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Text style={{ fontSize: 12 }}>{'😊😊😊'}</Text>
+                  <View style={{ flex: 1 }}>
+                    <Slider
+                      minimumValue={15}
+                      maximumValue={60}
+                      step={5}
+                      value={sliderFaceDensity}
+                      onValueChange={handleFaceDensityChange}
+                      minimumTrackTintColor="#87CEEB"
+                      maximumTrackTintColor="#E8DED4"
+                      thumbTintColor="#87CEEB"
+                    />
+                  </View>
+                  <Text style={{ fontSize: 12 }}>{'😊'}</Text>
+                </View>
+              </View>
+            </View>
+          )}
         </Animated.View>
 
         {/* カラーパレット選択 */}
@@ -541,57 +610,57 @@ export default function ResultScreen() {
             ほぞんできなかったよ…
           </Text>
         )}
+      </ScrollView>
 
-        {/* アクションボタン（スタガー入場） */}
-        <Animated.View
-          entering={
-            reducedMotion
-              ? undefined
-              : FadeInUp.springify()
-                  .damping(SPRING_BOUNCY.damping)
-                  .stiffness(SPRING_BOUNCY.stiffness)
-                  .delay(500)
-          }
-          style={{ width: '100%', gap: 12 }}
-        >
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <AnimatedPressable
-              onPress={save}
-              disabled={isSaving}
-              android_ripple={{ color: 'rgba(255,255,255,0.3)' }}
-              className="min-h-[56px] rounded-full bg-mint"
-              style={[
-                { elevation: 4, flex: 1 },
-                isSaving ? { opacity: 0.6 } : undefined,
-              ]}
-            >
-              {isSaving ? (
-                <ActivityIndicator color="white" />
-              ) : (
-                <Text className="font-maru text-lg text-white">ほぞん</Text>
-              )}
-            </AnimatedPressable>
+      {/* ほぞん・シェア・もどる */}
+      <Animated.View
+        entering={
+          reducedMotion
+            ? undefined
+            : FadeInUp.springify()
+                .damping(SPRING_BOUNCY.damping)
+                .stiffness(SPRING_BOUNCY.stiffness)
+                .delay(500)
+        }
+        style={{ paddingHorizontal: 24, paddingBottom: 16, paddingTop: 8, gap: 8 }}
+      >
+        <View style={{ flexDirection: 'row', gap: 12 }}>
+          <AnimatedPressable
+            onPress={save}
+            disabled={isSaving}
+            android_ripple={{ color: 'rgba(255,255,255,0.3)' }}
+            className="min-h-[48px] rounded-full bg-mint"
+            style={[
+              { elevation: 4, flex: 1 },
+              isSaving ? { opacity: 0.6 } : undefined,
+            ]}
+          >
+            {isSaving ? (
+              <ActivityIndicator color="white" />
+            ) : (
+              <Text className="font-maru text-base text-white">ほぞん</Text>
+            )}
+          </AnimatedPressable>
 
-            <AnimatedPressable
-              onPress={handleShare}
-              android_ripple={{ color: 'rgba(255,255,255,0.3)' }}
-              className="min-h-[56px] rounded-full bg-pastel-sky"
-              style={{ elevation: 4, flex: 1 }}
-            >
-              <Text className="font-maru text-lg text-white">シェア</Text>
-            </AnimatedPressable>
-          </View>
+          <AnimatedPressable
+            onPress={handleShare}
+            android_ripple={{ color: 'rgba(255,255,255,0.3)' }}
+            className="min-h-[48px] rounded-full bg-pastel-sky"
+            style={{ elevation: 4, flex: 1 }}
+          >
+            <Text className="font-maru text-base text-white">シェア</Text>
+          </AnimatedPressable>
 
           <AnimatedPressable
             onPress={() => router.back()}
             android_ripple={{ color: 'rgba(0,0,0,0.1)' }}
             className="min-h-[48px] rounded-full bg-lavender"
-            style={{ elevation: 2 }}
+            style={{ elevation: 2, flex: 1 }}
           >
             <Text className="font-maru text-base text-cocoa">もどる</Text>
           </AnimatedPressable>
-        </Animated.View>
-      </ScrollView>
+        </View>
+      </Animated.View>
     </View>
   );
 }
